@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>透鏡成像可視化實驗室 | Thin Lens Optics Simulator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --secondary: #1e293b;
+      --secondary-fg: #e2e8f0;
+      --radius: 12px;
+      --font-sans: "Segoe UI", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    html[data-theme="light"] {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-fg: #1e293b;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .subtitle {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--secondary);
+      color: var(--secondary-fg);
+      border: 1px solid var(--border);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .card-pad { padding: 14px; }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      padding: 6px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s, background-color 0.15s, border-color 0.15s;
+    }
+    button:hover { opacity: 0.86; }
+    button[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .toolbar {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .check-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .seg-group button {
+      border: none;
+      border-radius: 0;
+      padding: 4px 9px;
+    }
+    .seg-group button + button {
+      border-left: 1px solid var(--border);
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 430px;
+      background: var(--bg);
+    }
+    @media (max-width: 640px) {
+      .canvas-wrap { height: 340px; }
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .canvas-touch {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .canvas-footer-hint {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 8px;
+      pointer-events: none;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .sliders-grid {
+      padding: 14px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      font-size: 12px;
+    }
+    @media (max-width: 960px) {
+      .sliders-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .sliders-grid { grid-template-columns: 1fr; }
+    }
+    .slider-item { display: flex; flex-direction: column; gap: 5px; }
+    .slider-head { display: flex; justify-content: space-between; align-items: center; }
+    .slider-foot { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    input[type="checkbox"] {
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .analytics-grid { grid-template-columns: 1fr; }
+    }
+    .compare-box {
+      width: 100%;
+      height: 185px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .note-box {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      line-height: 1.55;
+      margin-top: 8px;
+    }
+    .formula-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 10px 0;
+    }
+    @media (max-width: 640px) {
+      .formula-grid { grid-template-columns: 1fr; }
+    }
+    .formula-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+    .formula-card .label { color: var(--muted); margin-bottom: 4px; font-weight: 500; }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    tr:last-child td { border-bottom: none; }
+    thead tr { background: var(--bg); color: var(--muted); }
+    .muted { color: var(--muted); }
+    .strong { font-weight: 600; }
+    .primary-text { color: var(--primary); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div>
+        <div class="title-row">
+          <h1>透鏡成像可視化實驗室</h1>
+          <span id="lensCategoryBadge" class="badge">會聚透鏡 (f &gt; 0)</span>
+        </div>
+        <p class="subtitle">拖曳畫布上的物體頂端或焦點 F，即時觀察不同透鏡種類、焦距與物距下的光線路徑與成像差異</p>
+      </div>
+      <div class="btn-row">
+        <button id="btnTheme" type="button">切換淺色/深色</button>
+        <button id="btnAutoScale" type="button">自動置中縮放</button>
+        <button id="btnReset" type="button">重設預設值</button>
+      </div>
+    </header>
+
+    <!-- Lens Type & Classic Presets -->
+    <section class="card card-pad top-controls">
+      <div>
+        <div class="section-label">透鏡種類切換</div>
+        <div id="lensTypeGroup" class="btn-row" role="radiogroup" aria-label="透鏡種類">
+          <button type="button" data-lens="biconvex" data-active="true">
+            <svg width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 1 C10 4.5, 10 11.5, 6 15 C2 11.5, 2 4.5, 6 1 Z" fill="currentColor" fill-opacity="0.18"/></svg>
+            雙凸透鏡
+          </button>
+          <button type="button" data-lens="planoconvex">
+            <svg width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1 L4 15 C10 12, 10 4, 4 1 Z" fill="currentColor" fill-opacity="0.18"/></svg>
+            平凸透鏡
+          </button>
+          <button type="button" data-lens="pos_meniscus">
+            <svg width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1 C10.5 4.5, 10.5 11.5, 4 15 C6.8 11.5, 6.8 4.5, 4 1 Z" fill="currentColor" fill-opacity="0.18"/></svg>
+            凹凸透鏡 (+)
+          </button>
+          <button type="button" data-lens="biconcave">
+            <svg width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 1 L10 1 C7.5 5, 7.5 11, 10 15 L2 15 C4.5 11, 4.5 5, 2 1 Z" fill="currentColor" fill-opacity="0.18"/></svg>
+            雙凹透鏡
+          </button>
+          <button type="button" data-lens="planoconcave">
+            <svg width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 1 L10 1 C6.5 5, 6.5 11, 10 15 L3 15 Z" fill="currentColor" fill-opacity="0.18"/></svg>
+            平凹透鏡
+          </button>
+          <button type="button" data-lens="neg_meniscus">
+            <svg width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 1 L7 1 C10.5 5, 10.5 11, 7 15 L3 15 C9 11.5, 9 4.5, 3 1 Z" fill="currentColor" fill-opacity="0.18"/></svg>
+            凸凹透鏡 (-)
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">經典成像情境快捷鍵</div>
+        <div id="presetGroup" class="btn-row">
+          <button type="button" data-preset="camera">d₀ &gt; 2f（相機）</button>
+          <button type="button" data-preset="equal">d₀ = 2f（等大）</button>
+          <button type="button" data-preset="projector">f &lt; d₀ &lt; 2f（投影機）</button>
+          <button type="button" data-preset="focus">d₀ = f（平行光）</button>
+          <button type="button" data-preset="magnifier">d₀ &lt; f（放大鏡）</button>
+          <button type="button" data-preset="myopia">凹透鏡（近視鏡）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Optical Bench Canvas -->
+    <section class="card" style="overflow:hidden;">
+      <div class="toolbar">
+        <div class="check-group">
+          <span class="muted strong">光線路徑：</span>
+          <label class="check-label"><input id="chkRay1" type="checkbox" checked /><span class="dot" style="background:#ef4444"></span>平行光線</label>
+          <label class="check-label"><input id="chkRay2" type="checkbox" checked /><span class="dot" style="background:#10b981"></span>過光心光線</label>
+          <label class="check-label"><input id="chkRay3" type="checkbox" checked /><span class="dot" style="background:#f59e0b"></span>過焦點光線</label>
+          <label class="check-label"><input id="chkBundle" type="checkbox" checked />光束錐</label>
+          <label class="check-label"><input id="chkVirtual" type="checkbox" checked />虛光線延長線</label>
+        </div>
+        <div class="btn-row">
+          <span class="muted">物體樣式：</span>
+          <div id="objStyleGroup" class="seg-group">
+            <button type="button" data-style="arrow" data-active="true">箭頭</button>
+            <button type="button" data-style="candle">蠟燭</button>
+            <button type="button" data-style="letterF">字母 F</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="canvasWrap" class="canvas-wrap">
+        <canvas id="opticsCanvas" class="canvas-touch"></canvas>
+        <div class="canvas-footer-hint">
+          <span>提示：直接拖曳左側「物體頂端」調整物距/物高，或拖曳焦點 F 調整焦距</span>
+          <span id="zoomReadout" class="mono">比例尺：1 格 = 5 cm</span>
+        </div>
+      </div>
+
+      <div class="sliders-grid">
+        <div class="slider-item">
+          <div class="slider-head">
+            <label for="sliderF" class="strong">焦距大小 |f|</label>
+            <span id="valF" class="mono primary-text">+12.0 cm</span>
+          </div>
+          <input id="sliderF" type="range" min="4" max="24" step="0.5" value="12" />
+          <div class="slider-foot"><span>4 cm（強曲率）</span><span>24 cm（弱曲率）</span></div>
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-head">
+            <label for="sliderDo" class="strong">物距 d₀</label>
+            <span id="valDo" class="mono strong">28.0 cm</span>
+          </div>
+          <input id="sliderDo" type="range" min="2" max="55" step="0.5" value="28" />
+          <div class="slider-foot"><span>2 cm（近）</span><span>55 cm（遠）</span></div>
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-head">
+            <label for="sliderHo" class="strong">物體高度 h₀</label>
+            <span id="valHo" class="mono strong">6.0 cm</span>
+          </div>
+          <input id="sliderHo" type="range" min="1.5" max="12" step="0.5" value="6" />
+          <div class="slider-foot"><span>1.5 cm</span><span>12 cm</span></div>
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-head">
+            <label for="sliderZoom" class="strong">畫布視角縮放</label>
+            <span id="valZoom" class="mono strong">100%</span>
+          </div>
+          <input id="sliderZoom" type="range" min="40" max="180" step="5" value="100" />
+          <div class="slider-foot"><span>廣角 40%</span><span>特寫 180%</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Analytics -->
+    <section class="analytics-grid">
+      <!-- Visual Side-by-Side Comparison -->
+      <div class="card card-pad">
+        <div class="header" style="border:none; padding:0;">
+          <div>
+            <h2>原像 vs. 成像直觀對照</h2>
+            <p class="subtitle">比較尺寸倍率、正倒立方向與虛實質感</p>
+          </div>
+          <span id="magBadge" class="badge mono">0.75×</span>
+        </div>
+
+        <div class="compare-box">
+          <canvas id="compareCanvas"></canvas>
+        </div>
+
+        <div id="propertyBadges" class="btn-row"></div>
+        <div id="applicationNote" class="note-box"></div>
+      </div>
+
+      <!-- Quantitative Comparison Table & Equations -->
+      <div class="card card-pad">
+        <div class="header" style="border:none; padding:0;">
+          <div>
+            <h2>成像差異數據與薄透鏡公式計算</h2>
+            <p id="regionSummary" class="subtitle"></p>
+          </div>
+          <span id="diopterBadge" class="badge mono"></span>
+        </div>
+
+        <div class="formula-grid">
+          <div class="formula-card">
+            <div class="label">高斯薄透鏡成像公式 (1/f = 1/d₀ + 1/dᵢ)</div>
+            <div id="eqLens" class="mono" style="word-break:break-all;"></div>
+          </div>
+          <div class="formula-card">
+            <div class="label">橫向放大率公式 (m = -dᵢ/d₀ = hᵢ/h₀)</div>
+            <div id="eqMag" class="mono" style="word-break:break-all;"></div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>比較項目</th>
+                <th>原物體 (原像)</th>
+                <th>透鏡成像</th>
+                <th>差異與變化</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="muted strong">距透鏡距離</td>
+                <td id="tblDo" class="mono"></td>
+                <td id="tblDi" class="mono"></td>
+                <td id="tblDistDiff"></td>
+              </tr>
+              <tr>
+                <td class="muted strong">高度尺寸</td>
+                <td id="tblHo" class="mono"></td>
+                <td id="tblHi" class="mono"></td>
+                <td id="tblSizeDiff" class="strong"></td>
+              </tr>
+              <tr>
+                <td class="muted strong">成像方向</td>
+                <td>正立 (向上)</td>
+                <td id="tblOrient" class="strong"></td>
+                <td id="tblOrientDiff"></td>
+              </tr>
+              <tr>
+                <td class="muted strong">像的虛實</td>
+                <td>實際物體</td>
+                <td id="tblNature" class="strong"></td>
+                <td id="tblNatureDiff"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const LENS_TYPES = {
+        biconvex:     { name: '雙凸透鏡', kind: 'converging', sign: +1, desc: '兩面皆向外凸出，中間厚、邊緣薄，具會聚光線作用' },
+        planoconvex:  { name: '平凸透鏡', kind: 'converging', sign: +1, desc: '一面為平面、一面為凸面，具會聚光線作用' },
+        pos_meniscus: { name: '凹凸透鏡（正月牙）', kind: 'converging', sign: +1, desc: '凸面曲率大於凹面，中央仍較邊緣厚，具會聚作用（如遠視鏡片）' },
+        biconcave:    { name: '雙凹透鏡', kind: 'diverging',  sign: -1, desc: '兩面皆向內凹陷，中間薄、邊緣厚，具發散光線作用' },
+        planoconcave: { name: '平凹透鏡', kind: 'diverging',  sign: -1, desc: '一面為平面、一面為凹面，具發散光線作用' },
+        neg_meniscus: { name: '凸凹透鏡（負月牙）', kind: 'diverging',  sign: -1, desc: '凹面曲率大於凸面，邊緣較中央厚，具發散作用（如近視眼鏡）' }
+      };
+
+      const state = {
+        lensType: 'biconvex',
+        fAbs: 12.0,
+        do: 28.0,
+        ho: 6.0,
+        zoom: 1.0,
+        objectStyle: 'arrow',
+        showRay1: true,
+        showRay2: true,
+        showRay3: true,
+        showBundle: true,
+        showVirtual: true,
+        dragging: null,
+        hoverTarget: null
+      };
+
+      const canvas = document.getElementById('opticsCanvas');
+      const ctx = canvas.getContext('2d');
+      const cmpCanvas = document.getElementById('compareCanvas');
+      const cmpCtx = cmpCanvas.getContext('2d');
+
+      const sliderF = document.getElementById('sliderF');
+      const sliderDo = document.getElementById('sliderDo');
+      const sliderHo = document.getElementById('sliderHo');
+      const sliderZoom = document.getElementById('sliderZoom');
+
+      const valF = document.getElementById('valF');
+      const valDo = document.getElementById('valDo');
+      const valHo = document.getElementById('valHo');
+      const valZoom = document.getElementById('valZoom');
+      const zoomReadout = document.getElementById('zoomReadout');
+
+      const chkRay1 = document.getElementById('chkRay1');
+      const chkRay2 = document.getElementById('chkRay2');
+      const chkRay3 = document.getElementById('chkRay3');
+      const chkBundle = document.getElementById('chkBundle');
+      const chkVirtual = document.getElementById('chkVirtual');
+
+      const lensCategoryBadge = document.getElementById('lensCategoryBadge');
+      const magBadge = document.getElementById('magBadge');
+      const propertyBadges = document.getElementById('propertyBadges');
+      const applicationNote = document.getElementById('applicationNote');
+      const regionSummary = document.getElementById('regionSummary');
+      const diopterBadge = document.getElementById('diopterBadge');
+      const eqLens = document.getElementById('eqLens');
+      const eqMag = document.getElementById('eqMag');
+
+      const tblDo = document.getElementById('tblDo');
+      const tblDi = document.getElementById('tblDi');
+      const tblDistDiff = document.getElementById('tblDistDiff');
+      const tblHo = document.getElementById('tblHo');
+      const tblHi = document.getElementById('tblHi');
+      const tblSizeDiff = document.getElementById('tblSizeDiff');
+      const tblOrient = document.getElementById('tblOrient');
+      const tblOrientDiff = document.getElementById('tblOrientDiff');
+      const tblNature = document.getElementById('tblNature');
+      const tblNatureDiff = document.getElementById('tblNatureDiff');
+
+      function getThemeColors() {
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        return {
+          isLight,
+          bg: isLight ? '#f8fafc' : '#0f172a',
+          fg: isLight ? '#0f172a' : '#f1f5f9',
+          muted: isLight ? '#64748b' : '#94a3b8',
+          border: isLight ? '#e2e8f0' : '#334155',
+          grid: isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(241, 245, 249, 0.07)',
+          axis: isLight ? 'rgba(15, 23, 42, 0.45)' : 'rgba(241, 245, 249, 0.45)',
+          lensFill: isLight ? 'rgba(56, 189, 248, 0.22)' : 'rgba(56, 189, 248, 0.20)',
+          lensStroke: isLight ? '#0284c7' : '#38bdf8',
+          lensSheen: isLight ? 'rgba(255, 255, 255, 0.60)' : 'rgba(186, 230, 253, 0.28)',
+          objColor: isLight ? '#2563eb' : '#60a5fa',
+          imgRealColor: isLight ? '#7c3aed' : '#c084fc',
+          imgVirtualColor: isLight ? '#0d9488' : '#2dd4bf',
+          focusColor: isLight ? '#d97706' : '#fbbf24',
+          ray1: '#ef4444',
+          ray2: '#10b981',
+          ray3: '#f59e0b',
+          bundleFill: isLight ? 'rgba(250, 204, 21, 0.14)' : 'rgba(250, 204, 21, 0.11)',
+          bundleStroke: isLight ? 'rgba(217, 119, 6, 0.28)' : 'rgba(253, 224, 71, 0.22)'
+        };
+      }
+
+      function computeOptics() {
+        const meta = LENS_TYPES[state.lensType];
+        const f = meta.sign * state.fAbs;
+        const doVal = state.do;
+        const ho = state.ho;
+        const diopter = 100 / f;
+
+        const denom = doVal - f;
+        const atInfinity = Math.abs(denom) < 0.12;
+
+        if (atInfinity) {
+          return {
+            meta, f, do: doVal, ho, diopter,
+            atInfinity: true, di: Infinity, m: Infinity, hi: Infinity,
+            isReal: false, isVirtual: false, isUpright: null, sizeClass: 'infinity',
+            regionText: 'd₀ = f（物體位於焦點上）→ 折射後形成平行光，無法成實像或虛像',
+            appText: '應用範例：探照燈、手電筒聚光系統、準直透鏡（產生平行光束）。'
+          };
+        }
+
+        const di = (f * doVal) / denom;
+        const m = -di / doVal;
+        const hi = m * ho;
+        const absM = Math.abs(m);
+        const isReal = di > 0;
+        const isVirtual = di < 0;
+        const isUpright = m > 0;
+
+        let sizeClass = 'equal';
+        if (absM > 1.015) sizeClass = 'magnified';
+        else if (absM < 0.985) sizeClass = 'diminished';
+
+        let regionText = '';
+        let appText = '';
+
+        if (f > 0) {
+          if (doVal > 2 * f + 0.15) {
+            regionText = 'd₀ > 2f → 像距位於 f < dᵢ < 2f（異側縮小倒立實像）';
+            appText = '應用範例：照相機鏡頭、人眼水晶體、望遠鏡物鏡（將遠處大物體縮小成像於感光元件/視網膜）。';
+          } else if (Math.abs(doVal - 2 * f) <= 0.15) {
+            regionText = 'd₀ = 2f → 像距 dᵢ = 2f（異側等大倒立實像，物像距離最短 4f）';
+            appText = '應用範例：1:1 光學影印機、等倍中繼透鏡與焦距量測實驗基準點。';
+          } else if (doVal > f + 0.12) {
+            regionText = 'f < d₀ < 2f → 像距 dᵢ > 2f（異側放大倒立實像）';
+            appText = '應用範例：投影機、幻燈機、電影放映機與顯微鏡物鏡（將小投影片放大投射至遠處布幕）。';
+          } else {
+            regionText = 'd₀ < f → 像距 dᵢ < 0 且 |dᵢ| > d₀（同側放大正立虛像）';
+            appText = '應用範例：放大鏡、顯微鏡目鏡、遠視/老花閱讀輔助（需透過透鏡目視，不可投射於光屏）。';
+          }
+        } else {
+          regionText = '凹透鏡（f < 0）任意物距 → 像恆位於同側焦點內 0 < |dᵢ| < |f|（同側縮小正立虛像）';
+          appText = '應用範例：近視眼鏡、防盜門貓眼（廣角窺視孔）、伽利略望遠鏡目鏡（擴大視野、縮小正立虛像）。';
+        }
+
+        return {
+          meta, f, do: doVal, ho, diopter,
+          atInfinity: false, di, m, hi, absM,
+          isReal, isVirtual, isUpright, sizeClass,
+          regionText, appText
+        };
+      }
+
+      function getScale() {
+        const w = canvas.clientWidth || 800;
+        const basePxPerCm = Math.max(4.5, Math.min(11, w / 96));
+        return basePxPerCm * state.zoom;
+      }
+
+      function worldToScreen(wx, wy, w, h, pxPerCm) {
+        return { x: w * 0.5 + wx * pxPerCm, y: h * 0.5 - wy * pxPerCm };
+      }
+
+      function screenToWorld(sx, sy, w, h, pxPerCm) {
+        return { x: (sx - w * 0.5) / pxPerCm, y: (h * 0.5 - sy) / pxPerCm };
+      }
+
+      function drawArrowHead(c, x1, y1, x2, y2, size, color) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        c.save();
+        c.fillStyle = color;
+        c.beginPath();
+        c.moveTo(x2, y2);
+        c.lineTo(x2 - size * Math.cos(angle - Math.PI / 6), y2 - size * Math.sin(angle - Math.PI / 6));
+        c.lineTo(x2 - size * Math.cos(angle + Math.PI / 6), y2 - size * Math.sin(angle + Math.PI / 6));
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      function drawRaySegment(c, p1, p2, color, dashed, showMidArrow) {
+        c.save();
+        c.strokeStyle = color;
+        c.lineWidth = dashed ? 1.5 : 2.1;
+        c.lineCap = 'round';
+        if (dashed) {
+          c.setLineDash([6, 5]);
+          c.globalAlpha = 0.72;
+        }
+        c.beginPath();
+        c.moveTo(p1.x, p1.y);
+        c.lineTo(p2.x, p2.y);
+        c.stroke();
+        c.setLineDash([]);
+
+        if (showMidArrow && !dashed) {
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          if (Math.hypot(dx, dy) > 38) {
+            drawArrowHead(c, p1.x, p1.y, p1.x + dx * 0.52, p1.y + dy * 0.52, 7.5, color);
+          }
+        }
+        c.restore();
+      }
+
+      function drawObjectGraphic(c, baseX, baseY, tipY, color, style, isVirtual, isImage) {
+        const h = baseY - tipY;
+        const absH = Math.abs(h);
+        const dir = h >= 0 ? -1 : 1;
+        if (absH < 1.5) return;
+
+        c.save();
+        c.strokeStyle = color;
+        c.fillStyle = color;
+        if (isVirtual) c.globalAlpha = 0.78;
+
+        if (style === 'arrow') {
+          c.lineWidth = Math.max(2.5, Math.min(4.5, absH * 0.08));
+          c.lineCap = 'round';
+          if (isVirtual) c.setLineDash([5, 4]);
+          const headSize = Math.max(7, Math.min(14, absH * 0.25));
+          c.beginPath();
+          c.moveTo(baseX, baseY);
+          c.lineTo(baseX, tipY - dir * headSize * 0.65);
+          c.stroke();
+          c.setLineDash([]);
+
+          c.beginPath();
+          c.moveTo(baseX, tipY);
+          c.lineTo(baseX - headSize * 0.52, tipY - dir * headSize);
+          c.lineTo(baseX + headSize * 0.52, tipY - dir * headSize);
+          c.closePath();
+          if (isVirtual) {
+            c.lineWidth = 1.8;
+            c.stroke();
+            c.globalAlpha = 0.28;
+            c.fill();
+          } else {
+            c.fill();
+          }
+        } else if (style === 'candle') {
+          const bodyW = Math.max(5, Math.min(14, absH * 0.16));
+          const flameH = Math.max(8, Math.min(24, absH * 0.30));
+          const bodyH = Math.max(4, absH - flameH);
+          const bodyTopY = baseY + dir * bodyH;
+
+          c.lineWidth = 1.8;
+          if (isVirtual) c.setLineDash([4, 3]);
+          c.beginPath();
+          c.rect(baseX - bodyW / 2, Math.min(baseY, bodyTopY), bodyW, bodyH);
+          c.save();
+          c.globalAlpha = isVirtual ? 0.22 : 0.35;
+          c.fill();
+          c.restore();
+          c.stroke();
+          c.setLineDash([]);
+
+          const flameColor = isImage ? color : '#f59e0b';
+          const fw = Math.max(4, Math.min(10, flameH * 0.42));
+          c.fillStyle = flameColor;
+          c.strokeStyle = flameColor;
+          c.beginPath();
+          c.moveTo(baseX, tipY);
+          c.quadraticCurveTo(baseX + fw, bodyTopY + dir * flameH * 0.35, baseX, bodyTopY);
+          c.quadraticCurveTo(baseX - fw, bodyTopY + dir * flameH * 0.35, baseX, tipY);
+          c.closePath();
+          if (isVirtual) {
+            c.globalAlpha = 0.35;
+            c.fill();
+            c.globalAlpha = 0.85;
+            c.lineWidth = 1.5;
+            c.stroke();
+          } else {
+            c.fill();
+          }
+        } else if (style === 'letterF') {
+          const armW = Math.max(8, Math.min(34, absH * 0.44));
+          const flipX = isImage && !isVirtual ? -1 : 1;
+          c.lineWidth = Math.max(2.6, Math.min(5, absH * 0.085));
+          c.lineCap = 'round';
+          c.lineJoin = 'round';
+          if (isVirtual) c.setLineDash([5, 4]);
+          const midY = baseY + dir * absH * 0.56;
+          c.beginPath();
+          c.moveTo(baseX, baseY);
+          c.lineTo(baseX, tipY);
+          c.lineTo(baseX + flipX * armW, tipY);
+          c.moveTo(baseX, midY);
+          c.lineTo(baseX + flipX * armW * 0.72, midY);
+          c.stroke();
+          c.setLineDash([]);
+        }
+        c.restore();
+      }
+
+      function drawLensShape(c, cx, cy, lensHalfH, type, fAbs, colors) {
+        const powerNorm = Math.max(0.25, Math.min(1.0, 10 / fAbs));
+        const bulge = 10 + powerNorm * 16;
+        const edgeThick = 5 + powerNorm * 6;
+        const topY = cy - lensHalfH;
+        const botY = cy + lensHalfH;
+
+        c.save();
+        c.strokeStyle = colors.lensStroke;
+        c.globalAlpha = 0.32;
+        c.lineWidth = 1;
+        c.setLineDash([4, 4]);
+        c.beginPath();
+        c.moveTo(cx, 12);
+        c.lineTo(cx, cy * 2 - 12);
+        c.stroke();
+        c.setLineDash([]);
+        c.globalAlpha = 1;
+
+        c.beginPath();
+        if (type === 'biconvex') {
+          c.moveTo(cx, topY);
+          c.quadraticCurveTo(cx + bulge, cy, cx, botY);
+          c.quadraticCurveTo(cx - bulge, cy, cx, topY);
+        } else if (type === 'planoconvex') {
+          const leftX = cx - 4;
+          c.moveTo(leftX, topY);
+          c.quadraticCurveTo(leftX + bulge * 1.45, cy, leftX, botY);
+          c.lineTo(leftX, topY);
+        } else if (type === 'pos_meniscus') {
+          const base = 3;
+          c.moveTo(cx - base, topY);
+          c.quadraticCurveTo(cx + bulge * 1.35, cy, cx - base, botY);
+          c.quadraticCurveTo(cx + bulge * 0.35, cy, cx - base, topY);
+        } else if (type === 'biconcave') {
+          const halfW = edgeThick + bulge * 0.45;
+          const waist = 3.5;
+          c.moveTo(cx - halfW, topY);
+          c.lineTo(cx + halfW, topY);
+          c.quadraticCurveTo(cx + waist, cy, cx + halfW, botY);
+          c.lineTo(cx - halfW, botY);
+          c.quadraticCurveTo(cx - waist, cy, cx - halfW, topY);
+        } else if (type === 'planoconcave') {
+          const leftX = cx - 5;
+          const rightX = cx + edgeThick + bulge * 0.55;
+          c.moveTo(leftX, topY);
+          c.lineTo(rightX, topY);
+          c.quadraticCurveTo(leftX + 4, cy, rightX, botY);
+          c.lineTo(leftX, botY);
+          c.closePath();
+        } else if (type === 'neg_meniscus') {
+          const halfW = edgeThick * 0.9;
+          c.moveTo(cx - halfW, topY);
+          c.lineTo(cx + halfW, topY);
+          c.quadraticCurveTo(cx + halfW - bulge * 1.15, cy, cx + halfW, botY);
+          c.lineTo(cx - halfW, botY);
+          c.quadraticCurveTo(cx - halfW - bulge * 0.45, cy, cx - halfW, topY);
+        }
+        c.closePath();
+
+        const grad = c.createLinearGradient(cx - 24, topY, cx + 24, botY);
+        grad.addColorStop(0, colors.lensSheen);
+        grad.addColorStop(0.5, colors.lensFill);
+        grad.addColorStop(1, colors.lensSheen);
+        c.fillStyle = grad;
+        c.fill();
+        c.strokeStyle = colors.lensStroke;
+        c.lineWidth = 2;
+        c.stroke();
+
+        const isConv = LENS_TYPES[type].sign > 0;
+        const symYTop = topY - 4;
+        const symYBot = botY + 4;
+        c.lineWidth = 1.8;
+        c.beginPath();
+        if (isConv) {
+          c.moveTo(cx - 6, symYTop + 6); c.lineTo(cx, symYTop); c.lineTo(cx + 6, symYTop + 6);
+          c.moveTo(cx - 6, symYBot - 6); c.lineTo(cx, symYBot); c.lineTo(cx + 6, symYBot - 6);
+        } else {
+          c.moveTo(cx - 6, symYTop); c.lineTo(cx, symYTop + 6); c.lineTo(cx + 6, symYTop);
+          c.moveTo(cx - 6, symYBot); c.lineTo(cx, symYBot - 6); c.lineTo(cx + 6, symYBot);
+        }
+        c.stroke();
+
+        c.fillStyle = colors.lensStroke;
+        c.beginPath();
+        c.arc(cx, cy, 3.2, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = colors.muted;
+        c.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        c.textAlign = 'left';
+        c.fillText('O', cx + 6, cy + 14);
+        c.restore();
+      }
+
+      function renderMainCanvas(opt) {
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const colors = getThemeColors();
+        const pxPerCm = getScale();
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+
+        ctx.fillStyle = colors.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        let gridStepCm = 5;
+        if (pxPerCm < 5) gridStepCm = 10;
+        else if (pxPerCm > 13) gridStepCm = 2;
+        zoomReadout.textContent = `比例尺：1 格 = ${gridStepCm} cm`;
+
+        ctx.strokeStyle = colors.grid;
+        ctx.lineWidth = 1;
+        const maxWorldX = Math.ceil((w * 0.5) / pxPerCm / gridStepCm) * gridStepCm;
+        const maxWorldY = Math.ceil((h * 0.5) / pxPerCm / gridStepCm) * gridStepCm;
+
+        ctx.beginPath();
+        for (let gx = -maxWorldX; gx <= maxWorldX; gx += gridStepCm) {
+          const sx = cx + gx * pxPerCm;
+          ctx.moveTo(sx, 0); ctx.lineTo(sx, h);
+        }
+        for (let gy = -maxWorldY; gy <= maxWorldY; gy += gridStepCm) {
+          const sy = cy - gy * pxPerCm;
+          ctx.moveTo(0, sy); ctx.lineTo(w, sy);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = colors.axis;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, cy); ctx.lineTo(w, cy);
+        ctx.stroke();
+
+        const labelStep = gridStepCm * 2;
+        ctx.fillStyle = colors.muted;
+        ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        for (let gx = -maxWorldX; gx <= maxWorldX; gx += gridStepCm) {
+          if (gx === 0) continue;
+          const sx = cx + gx * pxPerCm;
+          ctx.strokeStyle = colors.axis;
+          ctx.beginPath();
+          ctx.moveTo(sx, cy - 3); ctx.lineTo(sx, cy + 3);
+          ctx.stroke();
+          if (gx % labelStep === 0 && sx > 22 && sx < w - 22) {
+            ctx.fillText(`${Math.abs(gx)}`, sx, cy + 16);
+          }
+        }
+
+        const lensHalfH = Math.min(h * 0.39, Math.max(92, 13.5 * pxPerCm));
+        const objBaseS = worldToScreen(-opt.do, 0, w, h, pxPerCm);
+        const objTipS = worldToScreen(-opt.do, opt.ho, w, h, pxPerCm);
+        const maxWorldEdgeX = (w * 0.5) / pxPerCm + 20;
+
+        if (state.showBundle) {
+          const apertureWorld = Math.min(lensHalfH / pxPerCm * 0.88, Math.max(opt.ho * 1.15, 7.5));
+          const pTopL = worldToScreen(0, apertureWorld, w, h, pxPerCm);
+          const pBotL = worldToScreen(0, -apertureWorld, w, h, pxPerCm);
+
+          ctx.save();
+          ctx.fillStyle = colors.bundleFill;
+          ctx.beginPath();
+          ctx.moveTo(objTipS.x, objTipS.y);
+          ctx.lineTo(pTopL.x, pTopL.y);
+          ctx.lineTo(pBotL.x, pBotL.y);
+          ctx.closePath();
+          ctx.fill();
+
+          const sampleYs = [apertureWorld, apertureWorld * 0.5, 0, -apertureWorld * 0.5, -apertureWorld];
+          const rightEdgePts = sampleYs.map(yl => {
+            const sOut = (yl - opt.ho) / opt.do - yl / opt.f;
+            const yRight = yl + sOut * maxWorldEdgeX;
+            return { pLens: worldToScreen(0, yl, w, h, pxPerCm), pEnd: worldToScreen(maxWorldEdgeX, yRight, w, h, pxPerCm) };
+          });
+
+          ctx.beginPath();
+          ctx.moveTo(rightEdgePts[0].pLens.x, rightEdgePts[0].pLens.y);
+          ctx.lineTo(rightEdgePts[0].pEnd.x, rightEdgePts[0].pEnd.y);
+          ctx.lineTo(rightEdgePts[rightEdgePts.length - 1].pEnd.x, rightEdgePts[rightEdgePts.length - 1].pEnd.y);
+          ctx.lineTo(rightEdgePts[rightEdgePts.length - 1].pLens.x, rightEdgePts[rightEdgePts.length - 1].pLens.y);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = colors.bundleStroke;
+          ctx.lineWidth = 1;
+          for (const item of rightEdgePts) {
+            ctx.beginPath();
+            ctx.moveTo(objTipS.x, objTipS.y);
+            ctx.lineTo(item.pLens.x, item.pLens.y);
+            ctx.lineTo(item.pEnd.x, item.pEnd.y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        drawLensShape(ctx, cx, cy, lensHalfH, state.lensType, state.fAbs, colors);
+
+        const fPts = [
+          { wx: -state.fAbs, label: opt.f > 0 ? 'F' : "F'", isPrimary: true, key: 'focusLeft' },
+          { wx:  state.fAbs, label: opt.f > 0 ? "F'" : 'F', isPrimary: true, key: 'focusRight' },
+          { wx: -2 * state.fAbs, label: '2F', isPrimary: false },
+          { wx:  2 * state.fAbs, label: "2F'", isPrimary: false }
+        ];
+        for (const fp of fPts) {
+          const ps = worldToScreen(fp.wx, 0, w, h, pxPerCm);
+          if (ps.x < -10 || ps.x > w + 10) continue;
+          ctx.save();
+          const isHovered = state.hoverTarget === fp.key || state.dragging === fp.key;
+          if (fp.isPrimary) {
+            if (isHovered) {
+              ctx.fillStyle = colors.focusColor;
+              ctx.globalAlpha = 0.25;
+              ctx.beginPath(); ctx.arc(ps.x, ps.y, 11, 0, Math.PI * 2); ctx.fill();
+              ctx.globalAlpha = 1;
+            }
+            ctx.fillStyle = colors.focusColor;
+            ctx.beginPath(); ctx.arc(ps.x, ps.y, isHovered ? 6 : 4.8, 0, Math.PI * 2); ctx.fill();
+            ctx.font = 'bold 12px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(fp.label, ps.x, ps.y - 10);
+          } else {
+            ctx.fillStyle = colors.muted;
+            ctx.beginPath(); ctx.arc(ps.x, ps.y, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '12px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(fp.label, ps.x, ps.y - 9);
+          }
+          ctx.restore();
+        }
+
+        const imgTipS = opt.atInfinity ? null : worldToScreen(opt.di, opt.hi, w, h, pxPerCm);
+
+        if (state.showRay1) {
+          const hitS = worldToScreen(0, opt.ho, w, h, pxPerCm);
+          const endS = worldToScreen(maxWorldEdgeX, opt.ho * (1 - maxWorldEdgeX / opt.f), w, h, pxPerCm);
+          drawRaySegment(ctx, objTipS, hitS, colors.ray1, false, true);
+          drawRaySegment(ctx, hitS, endS, colors.ray1, false, true);
+          if (state.showVirtual && opt.isVirtual && imgTipS) {
+            const backTarget = opt.f < 0 ? worldToScreen(opt.f, 0, w, h, pxPerCm) : imgTipS;
+            drawRaySegment(ctx, hitS, backTarget, colors.ray1, true, false);
+          }
+        }
+
+        if (state.showRay2) {
+          const centerS = worldToScreen(0, 0, w, h, pxPerCm);
+          const endS = worldToScreen(maxWorldEdgeX, -(opt.ho / opt.do) * maxWorldEdgeX, w, h, pxPerCm);
+          drawRaySegment(ctx, objTipS, centerS, colors.ray2, false, true);
+          drawRaySegment(ctx, centerS, endS, colors.ray2, false, true);
+          if (state.showVirtual && opt.isVirtual && imgTipS && opt.f > 0) {
+            drawRaySegment(ctx, objTipS, imgTipS, colors.ray2, true, false);
+          }
+        }
+
+        if (state.showRay3 && !opt.atInfinity) {
+          const yLens = opt.hi;
+          const hitS = worldToScreen(0, yLens, w, h, pxPerCm);
+          const endS = worldToScreen(maxWorldEdgeX, yLens, w, h, pxPerCm);
+          drawRaySegment(ctx, objTipS, hitS, colors.ray3, false, true);
+          drawRaySegment(ctx, hitS, endS, colors.ray3, false, true);
+          if (state.showVirtual) {
+            if (opt.f > 0 && opt.do < opt.f) {
+              drawRaySegment(ctx, worldToScreen(-opt.f, 0, w, h, pxPerCm), objTipS, colors.ray3, true, false);
+            } else if (opt.f < 0) {
+              drawRaySegment(ctx, hitS, worldToScreen(-opt.f, 0, w, h, pxPerCm), colors.ray3, true, false);
+            }
+            if (opt.isVirtual && imgTipS) {
+              drawRaySegment(ctx, hitS, imgTipS, colors.ray3, true, false);
+            }
+          }
+        }
+
+        drawObjectGraphic(ctx, objBaseS.x, objBaseS.y, objTipS.y, colors.objColor, state.objectStyle, false, false);
+
+        ctx.save();
+        const tipHot = state.hoverTarget === 'objectTip' || state.dragging === 'objectTip';
+        ctx.fillStyle = colors.objColor;
+        ctx.globalAlpha = tipHot ? 0.3 : 0.16;
+        ctx.beginPath(); ctx.arc(objTipS.x, objTipS.y, tipHot ? 13 : 9, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = colors.bg;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(objTipS.x, objTipS.y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = colors.objColor;
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`物體 (${opt.ho.toFixed(1)} cm)`, objBaseS.x, Math.max(16, objTipS.y - 14));
+        ctx.restore();
+
+        if (!opt.atInfinity) {
+          const imgBaseS = worldToScreen(opt.di, 0, w, h, pxPerCm);
+          const imgColor = opt.isReal ? colors.imgRealColor : colors.imgVirtualColor;
+          if (imgBaseS.x >= -60 && imgBaseS.x <= w + 60) {
+            drawObjectGraphic(ctx, imgBaseS.x, imgBaseS.y, imgTipS.y, imgColor, state.objectStyle, opt.isVirtual, true);
+            ctx.save();
+            ctx.fillStyle = imgColor;
+            ctx.font = 'bold 12px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            const labelY = opt.hi >= 0 ? Math.max(16, imgTipS.y - 14) : Math.min(h - 24, imgTipS.y + 20);
+            ctx.fillText(`${opt.isReal ? '實像' : '虛像'} (${Math.abs(opt.hi).toFixed(1)} cm)`, imgBaseS.x, labelY);
+            ctx.restore();
+          } else {
+            const isRight = imgBaseS.x > w;
+            ctx.save();
+            ctx.fillStyle = imgColor;
+            ctx.font = 'bold 12px system-ui, sans-serif';
+            ctx.textAlign = isRight ? 'right' : 'left';
+            ctx.fillText(
+              isRight ? `成像位於右側畫布外 (dᵢ = ${opt.di.toFixed(1)} cm) →` : `← 虛像位於左側畫布外 (dᵢ = ${opt.di.toFixed(1)} cm)`,
+              isRight ? w - 14 : 14, 24
+            );
+            ctx.restore();
+          }
+        } else {
+          ctx.save();
+          ctx.fillStyle = colors.focusColor;
+          ctx.font = 'bold 13px system-ui, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('平行光束 → 無窮遠處（不成像）', w - 16, 26);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function renderCompareCanvas(opt) {
+        const dpr = window.devicePixelRatio || 1;
+        const w = cmpCanvas.clientWidth;
+        const h = cmpCanvas.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        if (cmpCanvas.width !== Math.round(w * dpr) || cmpCanvas.height !== Math.round(h * dpr)) {
+          cmpCanvas.width = Math.round(w * dpr);
+          cmpCanvas.height = Math.round(h * dpr);
+        }
+
+        cmpCtx.save();
+        cmpCtx.scale(dpr, dpr);
+        const colors = getThemeColors();
+        cmpCtx.fillStyle = colors.bg;
+        cmpCtx.fillRect(0, 0, w, h);
+
+        cmpCtx.strokeStyle = colors.border;
+        cmpCtx.lineWidth = 1;
+        cmpCtx.setLineDash([4, 4]);
+        cmpCtx.beginPath(); cmpCtx.moveTo(w * 0.5, 14); cmpCtx.lineTo(w * 0.5, h - 14); cmpCtx.stroke();
+        cmpCtx.setLineDash([]);
+
+        const axisY = h * 0.56;
+        cmpCtx.strokeStyle = colors.axis;
+        cmpCtx.beginPath(); cmpCtx.moveTo(16, axisY); cmpCtx.lineTo(w - 16, axisY); cmpCtx.stroke();
+
+        cmpCtx.fillStyle = colors.muted;
+        cmpCtx.font = '12px system-ui, sans-serif';
+        cmpCtx.textAlign = 'center';
+        cmpCtx.fillText('原物體（基準 1.00×）', w * 0.25, 20);
+        cmpCtx.fillText(opt.atInfinity ? '成像（無窮遠）' : `透鏡成像（${opt.absM.toFixed(2)}×）`, w * 0.75, 20);
+
+        const maxAvail = Math.min(axisY - 32, h - axisY - 24);
+        const objX = w * 0.25;
+        const imgX = w * 0.75;
+
+        if (opt.atInfinity) {
+          drawObjectGraphic(cmpCtx, objX, axisY, axisY - Math.min(maxAvail, 56), colors.objColor, state.objectStyle, false, false);
+          cmpCtx.strokeStyle = colors.focusColor;
+          cmpCtx.lineWidth = 1.8;
+          for (const dy of [-22, 0, 22]) {
+            cmpCtx.beginPath(); cmpCtx.moveTo(w * 0.58, axisY + dy); cmpCtx.lineTo(w * 0.90, axisY + dy); cmpCtx.stroke();
+            drawArrowHead(cmpCtx, w * 0.58, axisY + dy, w * 0.90, axisY + dy, 6.5, colors.focusColor);
+          }
+          cmpCtx.fillStyle = colors.focusColor;
+          cmpCtx.font = 'bold 12px system-ui, sans-serif';
+          cmpCtx.fillText('折射為平行光，無法成像', imgX, h - 12);
+          cmpCtx.restore();
+          return;
+        }
+
+        const rawRatio = opt.absM;
+        const clampedRatio = Math.max(0.16, Math.min(4.0, rawRatio));
+        const isClamped = rawRatio > 4.0 || rawRatio < 0.16;
+        const objHpx = clampedRatio >= 1 ? Math.max(14, maxAvail / clampedRatio) : maxAvail;
+        const imgHpx = clampedRatio >= 1 ? maxAvail : Math.max(10, maxAvail * clampedRatio);
+
+        drawObjectGraphic(cmpCtx, objX, axisY, axisY - objHpx, colors.objColor, state.objectStyle, false, false);
+        const imgColor = opt.isReal ? colors.imgRealColor : colors.imgVirtualColor;
+        drawObjectGraphic(cmpCtx, imgX, axisY, opt.isUpright ? axisY - imgHpx : axisY + imgHpx, imgColor, state.objectStyle, opt.isVirtual, true);
+
+        cmpCtx.fillStyle = colors.muted;
+        cmpCtx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        cmpCtx.fillText(`h₀ = ${opt.ho.toFixed(1)} cm`, objX, h - 8);
+        cmpCtx.fillStyle = imgColor;
+        cmpCtx.fillText(`|hᵢ| = ${Math.abs(opt.hi).toFixed(1)} cm${isClamped ? ' (比例截斷)' : ''}`, imgX, h - 8);
+        cmpCtx.restore();
+      }
+
+      function badgeHtml(text, variant) {
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        const dark = {
+          real:     'background: rgba(124, 58, 237, 0.16); color: #c4b5fd; border-color: rgba(124, 58, 237, 0.35);',
+          virtual:  'background: rgba(13, 148, 136, 0.16); color: #5eead4; border-color: rgba(13, 148, 136, 0.35);',
+          upright:  'background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35);',
+          inverted: 'background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35);',
+          mag:      'background: rgba(59, 130, 246, 0.16); color: #93c5fd; border-color: rgba(59, 130, 246, 0.35);',
+          dim:      'background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35);',
+          warning:  'background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);',
+          neutral:  'background: var(--bg); color: var(--muted); border-color: var(--border);'
+        };
+        const light = {
+          real:     'background: rgba(124, 58, 237, 0.10); color: #6d28d9; border-color: rgba(124, 58, 237, 0.3);',
+          virtual:  'background: rgba(13, 148, 136, 0.10); color: #0f766e; border-color: rgba(13, 148, 136, 0.3);',
+          upright:  'background: rgba(16, 185, 129, 0.10); color: #047857; border-color: rgba(16, 185, 129, 0.3);',
+          inverted: 'background: rgba(239, 68, 68, 0.10); color: #b91c1c; border-color: rgba(239, 68, 68, 0.3);',
+          mag:      'background: rgba(37, 99, 235, 0.10); color: #1d4ed8; border-color: rgba(37, 99, 235, 0.3);',
+          dim:      'background: rgba(217, 119, 6, 0.10); color: #b45309; border-color: rgba(217, 119, 6, 0.3);',
+          warning:  'background: rgba(217, 119, 6, 0.12); color: #b45309; border-color: rgba(217, 119, 6, 0.35);',
+          neutral:  'background: var(--bg); color: var(--muted); border-color: var(--border);'
+        };
+        const styleStr = (isLight ? light : dark)[variant] || dark.neutral;
+        return `<span class="badge" style="${styleStr}">${text}</span>`;
+      }
+
+      function updateUI(opt) {
+        sliderF.value = state.fAbs;
+        sliderDo.value = state.do;
+        sliderHo.value = state.ho;
+        sliderZoom.value = Math.round(state.zoom * 100);
+
+        valF.textContent = `${opt.f > 0 ? '+' : '-'}${state.fAbs.toFixed(1)} cm`;
+        valDo.textContent = `${state.do.toFixed(1)} cm`;
+        valHo.textContent = `${state.ho.toFixed(1)} cm`;
+        valZoom.textContent = `${Math.round(state.zoom * 100)}%`;
+
+        lensCategoryBadge.textContent = opt.f > 0
+          ? `${opt.meta.name} · 會聚透鏡 (f > 0)`
+          : `${opt.meta.name} · 發散透鏡 (f < 0)`;
+        diopterBadge.textContent = `屈光度 P = ${opt.diopter >= 0 ? '+' : ''}${opt.diopter.toFixed(2)} D`;
+        regionSummary.textContent = opt.regionText;
+        applicationNote.textContent = `${opt.meta.desc}。${opt.appText}`;
+
+        document.querySelectorAll('#lensTypeGroup button').forEach(b => { b.dataset.active = String(b.dataset.lens === state.lensType); });
+        document.querySelectorAll('#objStyleGroup button').forEach(b => { b.dataset.active = String(b.dataset.style === state.objectStyle); });
+
+        const fStr = `${opt.f > 0 ? '+' : ''}${opt.f.toFixed(1)}`;
+        if (opt.atInfinity) {
+          magBadge.textContent = '∞ (不成像)';
+          eqLens.textContent = `1/(${fStr}) = 1/${opt.do.toFixed(1)} + 1/dᵢ  ⇒  1/dᵢ = 0  ⇒  dᵢ → ∞`;
+          eqMag.textContent = `m = -dᵢ / d₀ → ∞（折射光線互相平行，無交點）`;
+          propertyBadges.innerHTML = [
+            badgeHtml('無窮遠不成像', 'warning'),
+            badgeHtml('平行光束', 'neutral'),
+            badgeHtml('無法投射於光屏', 'neutral')
+          ].join('');
+          tblDo.textContent = `${opt.do.toFixed(1)} cm (左側)`;
+          tblDi.textContent = `∞ (無窮遠)`;
+          tblDistDiff.textContent = `光線平行，不交會`;
+          tblHo.textContent = `${opt.ho.toFixed(2)} cm`;
+          tblHi.textContent = `—`;
+          tblSizeDiff.textContent = `不適用（無成像）`;
+          tblOrient.textContent = `—`;
+          tblOrientDiff.textContent = `不適用`;
+          tblNature.textContent = `不成像`;
+          tblNatureDiff.textContent = `折射光既不實交亦不虛交`;
+        } else {
+          const absM = opt.absM;
+          const pct = (absM - 1) * 100;
+          const sizeWord = opt.sizeClass === 'magnified' ? '放大' : (opt.sizeClass === 'diminished' ? '縮小' : '等大');
+          const orientWord = opt.isUpright ? '正立' : '倒立';
+          const natureWord = opt.isReal ? '實像' : '虛像';
+          const sideWord = opt.isReal ? '異側（透鏡右側）' : '同側（透鏡左側）';
+
+          magBadge.textContent = `${absM.toFixed(2)}× (${sizeWord})`;
+          eqLens.textContent = `1/(${fStr}) = 1/${opt.do.toFixed(1)} + 1/(${opt.di.toFixed(2)})  ⇒  dᵢ = ${opt.di > 0 ? '+' : ''}${opt.di.toFixed(2)} cm`;
+          eqMag.textContent = `m = -(${opt.di.toFixed(2)}) / ${opt.do.toFixed(1)} = ${opt.m > 0 ? '+' : ''}${opt.m.toFixed(2)}  ⇒  hᵢ = ${opt.hi > 0 ? '+' : ''}${opt.hi.toFixed(2)} cm`;
+
+          propertyBadges.innerHTML = [
+            badgeHtml(natureWord, opt.isReal ? 'real' : 'virtual'),
+            badgeHtml(orientWord, opt.isUpright ? 'upright' : 'inverted'),
+            badgeHtml(`${sizeWord} (${absM.toFixed(2)}×)`, opt.sizeClass === 'magnified' ? 'mag' : 'dim'),
+            badgeHtml(sideWord, 'neutral')
+          ].join('');
+
+          tblDo.textContent = `${opt.do.toFixed(1)} cm (左側)`;
+          tblDi.textContent = `${Math.abs(opt.di).toFixed(2)} cm (${opt.isReal ? '右側' : '左側'})`;
+          const distDelta = Math.abs(opt.di) - opt.do;
+          const distCmp = Math.abs(distDelta) < 0.1
+            ? '與原物等距'
+            : (distDelta > 0 ? `較原物遠 ${distDelta.toFixed(1)} cm` : `較原物近 ${Math.abs(distDelta).toFixed(1)} cm`);
+          tblDistDiff.textContent = `${opt.isReal ? '透鏡異側' : '透鏡同側'}，${distCmp}`;
+
+          tblHo.textContent = `${opt.ho.toFixed(2)} cm`;
+          tblHi.textContent = `${Math.abs(opt.hi).toFixed(2)} cm`;
+          if (opt.sizeClass === 'equal') {
+            tblSizeDiff.textContent = `與原像等大 (1.00×)`;
+          } else if (pct > 0) {
+            tblSizeDiff.textContent = `放大 +${pct.toFixed(1)}% (${absM.toFixed(2)}×，高差 +${(Math.abs(opt.hi) - opt.ho).toFixed(2)} cm)`;
+          } else {
+            tblSizeDiff.textContent = `縮小 ${pct.toFixed(1)}% (${absM.toFixed(2)}×，高差 ${(Math.abs(opt.hi) - opt.ho).toFixed(2)} cm)`;
+          }
+
+          tblOrient.textContent = opt.isUpright ? '正立 (向上)' : '倒立 (向下)';
+          tblOrientDiff.textContent = opt.isUpright ? '與原物方向一致 (m > 0)' : '與原物上下顛倒 (m < 0)';
+          tblNature.textContent = opt.isReal ? '實像 (Real)' : '虛像 (Virtual)';
+          tblNatureDiff.textContent = opt.isReal
+            ? '折射光線實際匯聚，可投射於光屏'
+            : '反向延長線相交，不可投屏，須透過透鏡目視';
+        }
+      }
+
+      function renderAll() {
+        const opt = computeOptics();
+        updateUI(opt);
+        renderMainCanvas(opt);
+        renderCompareCanvas(opt);
+      }
+
+      function autoFitZoom() {
+        const opt = computeOptics();
+        const w = canvas.clientWidth || 800;
+        const basePx = Math.max(4.5, Math.min(11, w / 96));
+        let maxDist = Math.max(state.do, state.fAbs * 2.2);
+        if (!opt.atInfinity && Math.abs(opt.di) < 120) maxDist = Math.max(maxDist, Math.abs(opt.di));
+        const neededPx = (w * 0.44) / Math.max(12, maxDist);
+        state.zoom = Math.max(0.4, Math.min(1.8, Math.round((neededPx / basePx) * 20) / 20));
+        renderAll();
+      }
+
+      function hitTest(sx, sy) {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        const pxPerCm = getScale();
+        const objTipS = worldToScreen(-state.do, state.ho, w, h, pxPerCm);
+        const objBaseS = worldToScreen(-state.do, 0, w, h, pxPerCm);
+        const fLeftS = worldToScreen(-state.fAbs, 0, w, h, pxPerCm);
+        const fRightS = worldToScreen(state.fAbs, 0, w, h, pxPerCm);
+
+        if (Math.hypot(sx - objTipS.x, sy - objTipS.y) <= 18) return 'objectTip';
+        if (Math.abs(sx - objBaseS.x) <= 14 && sy >= Math.min(objTipS.y, objBaseS.y) - 6 && sy <= Math.max(objTipS.y, objBaseS.y) + 10) return 'objectBase';
+        if (Math.hypot(sx - fLeftS.x, sy - fLeftS.y) <= 16) return 'focusLeft';
+        if (Math.hypot(sx - fRightS.x, sy - fRightS.y) <= 16) return 'focusRight';
+        return null;
+      }
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const hit = hitTest(getCanvasPoint(e).x, getCanvasPoint(e).y);
+        if (hit) {
+          state.dragging = hit;
+          canvas.setPointerCapture(e.pointerId);
+          canvas.style.cursor = 'grabbing';
+          renderAll();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pt = getCanvasPoint(e);
+        if (!state.dragging) {
+          const hit = hitTest(pt.x, pt.y);
+          if (hit !== state.hoverTarget) {
+            state.hoverTarget = hit;
+            canvas.style.cursor = hit ? 'grab' : 'default';
+            renderAll();
+          }
+          return;
+        }
+        const world = screenToWorld(pt.x, pt.y, canvas.clientWidth, canvas.clientHeight, getScale());
+        if (state.dragging === 'objectTip' || state.dragging === 'objectBase') {
+          state.do = Math.max(2, Math.min(55, Math.round(-world.x * 2) / 2));
+          if (state.dragging === 'objectTip') {
+            state.ho = Math.max(1.5, Math.min(12, Math.round(world.y * 2) / 2));
+          }
+        } else if (state.dragging === 'focusLeft') {
+          state.fAbs = Math.max(4, Math.min(24, Math.round(-world.x * 2) / 2));
+        } else if (state.dragging === 'focusRight') {
+          state.fAbs = Math.max(4, Math.min(24, Math.round(world.x * 2) / 2));
+        }
+        renderAll();
+      });
+
+      function endDrag(e) {
+        if (state.dragging) {
+          state.dragging = null;
+          try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+          canvas.style.cursor = state.hoverTarget ? 'grab' : 'default';
+          renderAll();
+        }
+      }
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      document.getElementById('lensTypeGroup').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-lens]');
+        if (btn) { state.lensType = btn.dataset.lens; renderAll(); }
+      });
+
+      document.getElementById('objStyleGroup').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-style]');
+        if (btn) { state.objectStyle = btn.dataset.style; renderAll(); }
+      });
+
+      document.getElementById('presetGroup').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-preset]');
+        if (!btn) return;
+        const p = btn.dataset.preset;
+        if (p === 'camera') {
+          if (LENS_TYPES[state.lensType].sign < 0) state.lensType = 'biconvex';
+          state.fAbs = 12; state.do = 32; state.ho = 6; state.zoom = 1.0;
+        } else if (p === 'equal') {
+          if (LENS_TYPES[state.lensType].sign < 0) state.lensType = 'biconvex';
+          state.fAbs = 12; state.do = 24; state.ho = 6; state.zoom = 1.0;
+        } else if (p === 'projector') {
+          if (LENS_TYPES[state.lensType].sign < 0) state.lensType = 'biconvex';
+          state.fAbs = 12; state.do = 18; state.ho = 5; state.zoom = 0.85;
+        } else if (p === 'focus') {
+          if (LENS_TYPES[state.lensType].sign < 0) state.lensType = 'biconvex';
+          state.fAbs = 12; state.do = 12; state.ho = 6; state.zoom = 1.0;
+        } else if (p === 'magnifier') {
+          if (LENS_TYPES[state.lensType].sign < 0) state.lensType = 'biconvex';
+          state.fAbs = 14; state.do = 9; state.ho = 4.5; state.zoom = 1.0;
+        } else if (p === 'myopia') {
+          if (LENS_TYPES[state.lensType].sign > 0) state.lensType = 'biconcave';
+          state.fAbs = 14; state.do = 26; state.ho = 7; state.zoom = 1.0;
+        }
+        renderAll();
+      });
+
+      sliderF.addEventListener('input', () => { state.fAbs = parseFloat(sliderF.value); renderAll(); });
+      sliderDo.addEventListener('input', () => { state.do = parseFloat(sliderDo.value); renderAll(); });
+      sliderHo.addEventListener('input', () => { state.ho = parseFloat(sliderHo.value); renderAll(); });
+      sliderZoom.addEventListener('input', () => { state.zoom = parseFloat(sliderZoom.value) / 100; renderAll(); });
+
+      chkRay1.addEventListener('change', () => { state.showRay1 = chkRay1.checked; renderAll(); });
+      chkRay2.addEventListener('change', () => { state.showRay2 = chkRay2.checked; renderAll(); });
+      chkRay3.addEventListener('change', () => { state.showRay3 = chkRay3.checked; renderAll(); });
+      chkBundle.addEventListener('change', () => { state.showBundle = chkBundle.checked; renderAll(); });
+      chkVirtual.addEventListener('change', () => { state.showVirtual = chkVirtual.checked; renderAll(); });
+
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        renderAll();
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        state.lensType = 'biconvex'; state.fAbs = 12; state.do = 28; state.ho = 6; state.zoom = 1.0;
+        state.objectStyle = 'arrow';
+        state.showRay1 = state.showRay2 = state.showRay3 = state.showBundle = state.showVirtual = true;
+        chkRay1.checked = chkRay2.checked = chkRay3.checked = chkBundle.checked = chkVirtual.checked = true;
+        renderAll();
+      });
+
+      document.getElementById('btnAutoScale').addEventListener('click', autoFitZoom);
+
+      const ro = new ResizeObserver(() => renderAll());
+      ro.observe(document.getElementById('canvasWrap'));
+      ro.observe(cmpCanvas.parentElement);
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
